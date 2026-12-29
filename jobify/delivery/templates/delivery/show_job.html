@@ -13,11 +13,26 @@
         Admin panel to view, update, delete, and inspect
         all posted job notifications.
     </p>
-    <div style="margin-bottom: 20px;">
-        <a href="{% url 'open_add_job' %}">POST NEW JOB</a>
-        <a href="{% url 'admin_home' %}">ADMIN DASHBOARD</a>
-        <a href="{% url 'signout' %}">LOG OUT</a>
+    <div style="margin-bottom: 20px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+        <a href="{% url 'open_add_job' %}" class="btn-nav">POST NEW JOB</a>
+        <a href="{% url 'admin_home' %}" class="btn-nav">ADMIN DASHBOARD</a>
+        <form action="{% url 'sync_arbeitnow' %}" method="post" style="display: inline-block; padding: 0; margin: 0; border: none; background: transparent; box-shadow: none;">
+            {% csrf_token %}
+            <input type="hidden" name="page" value="1">
+            <input type="hidden" name="limit" value="25">
+            <button type="submit" class="btn-success">SYNC ARBEITNOW JOBS</button>
+        </form>
+        <a href="{% url 'signout' %}" class="btn-nav">LOG OUT</a>
     </div>
+    {% if messages %}
+        <div style="max-width: 1120px; margin: 0 auto 16px;">
+            {% for message in messages %}
+                <div style="padding: 12px 16px; border-radius: 6px; margin-bottom: 8px; border: 1px solid {% if message.tags == 'error' %}#fca5a5{% else %}#86efac{% endif %}; background: {% if message.tags == 'error' %}#fee2e2{% else %}#dcfce7{% endif %}; color: {% if message.tags == 'error' %}#b91c1c{% else %}#15803d{% endif %};">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        </div>
+    {% endif %}
     <table border="1">
         <thead>
             <tr>
@@ -38,6 +53,9 @@
                     <td>
                         <strong>{{ job.job_title }}</strong><br>
                         <span>{{ job.company_name }}</span>
+                        {% if job.source == 'Arbeitnow' %}
+                            <br><span class="badge badge-fulltime" style="margin-top: 4px;">Arbeitnow</span>
+                        {% endif %}
                     </td>
                     <td>
                         {% if job.company_logo %}

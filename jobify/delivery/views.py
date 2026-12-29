@@ -1,6 +1,12 @@
+from django.contrib import messages
 from django.http import HttpResponse  # pyright: ignore[reportMissingModuleSource]
 from django.shortcuts import get_object_or_404, redirect, render
 from .models import Customer, JobNotification, SavedJob
+from .services import (
+    fetch_arbeitnow_jobs,
+    find_and_import_arbeitnow_job,
+    sync_arbeitnow_jobs,
+)
 
 # Create your views here.
 def index(request):
@@ -195,3 +201,118 @@ def application_history(request, username):
     applied_jobs = customer.saved_jobs.all()
     return render(request, 'delivery/applications.html',
                   {'applied_jobs': applied_jobs, 'username': username})
+
+
+def sync_arbeitnow(request):
+    if request.method != 'POST':
+        return redirect('show_job')
+
+    raw_page = request.POST.get('page', 1)
+    raw_limit = request.POST.get('limit', 25)
+    try:
+        page = max(1, int(raw_page))
+    except (TypeError, ValueError):
+        page = 1
+
+    limit = None
+    if raw_limit not in (None, ''):
+        try:
+            limit = max(1, min(100, int(raw_limit)))
+        except (TypeError, ValueError):
+            limit = 25
+
+    created_count, updated_count, error = sync_arbeitnow_jobs(page=page, limit=limit)
+    if error:
+        messages.error(request, f"Arbeitnow sync failed: {error}")
+    else:
+        messages.success(
+            request,
+            f"Arbeitnow sync complete (page {page}): "
+            f"{created_count} new job(s) added, {updated_count} updated.",
+        )
+    return redirect('show_job')
+
+
+def arbeitnow_jobs(request, username):
+    customer = get_object_or_404(Customer, username=username)
+    q = request.GET.get('q', '').strip()
+    location = request.GET.get('location', '').strip()
+    employment_type = request.GET.get('employment_type', 'All').strip() or 'All'
+    remote_only = request.GET.get('remote', '') in ('1', 'true', 'on', 'yes')
+    try:
+        page = max(1, int(request.GET.get('page', 1)))
+    except (TypeError, ValueError):
+        page = 1
+
+    result = fetch_arbeitnow_jobs(
+        page=page,
+        query=q,
+        location=location,
+        remote_only=remote_only,
+        employment_type=employment_type,
+    )
+
+    external_ids = [item['external_id'] for item in result['jobs']]
+    imported_map = dict(
+        JobNotification.objects.filter(external_id__in=external_ids).values_list(
+            'external_id', 'id'
+        )
+    )
+    saved_job_ids = set(
+        SavedJob.objects.filter(
+            customer=customer, job_id__in=imported_map.values()
+        ).values_list('job_id', flat=True)
+    )
+    for item in result['jobs']:
+        local_id = imported_map.get(item['external_id'])
+        item['local_job_id'] = local_id
+        item['is_saved'] = bool(local_id and local_id in saved_job_ids)
+
+    return render(
+        request,
+        'delivery/arbeitnow_jobs.html',
+        {
+            'username': username,
+            'jobs': result['jobs'],
+            'page': result['page'],
+            'prev_page': max(1, result['page'] - 1),
+            'next_page': result['page'] + 1,
+            'has_prev': result['has_prev'],
+            'has_next': result['has_next'],
+            'meta': result['meta'],
+            'api_error': result['error'],
+            'q': q,
+            'location': location,
+            'employment_type': employment_type,
+            'remote_only': remote_only,
+        },
+    )
+
+
+def import_arbeitnow_job(request, username):
+    customer = get_object_or_404(Customer, username=username)
+    if request.method != 'POST':
+        return redirect('arbeitnow_jobs', username=username)
+
+    external_id = request.POST.get('external_id', '').strip()
+    action = request.POST.get('action', 'save').strip()
+    try:
+        page = max(1, int(request.POST.get('page', 1)))
+    except (TypeError, ValueError):
+        page = 1
+
+    if not external_id:
+        messages.error(request, "Missing Arbeitnow job identifier.")
+        return redirect('arbeitnow_jobs', username=username)
+
+    job, _, error = find_and_import_arbeitnow_job(external_id=external_id, page=page)
+    if error or not job:
+        messages.error(request, error or "Unable to import Arbeitnow job.")
+        return redirect('arbeitnow_jobs', username=username)
+
+    if action == 'view':
+        return redirect('job_details', job_id=job.id, username=username)
+
+    SavedJob.objects.get_or_create(customer=customer, job=job)
+    messages.success(request, f"Saved '{job.job_title}' from Arbeitnow.")
+    return redirect('saved_jobs', username=username)

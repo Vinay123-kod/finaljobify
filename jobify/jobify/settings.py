@@ -126,3 +126,10 @@ MAILERS = {
         "BACKEND": "django.core.mail.backends.console.EmailBackend",
     },
 }
+
+# Arbeitnow Job Board API
+ARBEITNOW_API_URL = "https://www.arbeitnow.com/api/job-board-api"
+ARBEITNOW_API_TIMEOUT = 15
+
+# Match original BigAutoField primary key type used by migrations 0001-0004
+DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"

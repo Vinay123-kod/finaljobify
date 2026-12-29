@@ -17,9 +17,12 @@ urlpatterns = [
     path('open_update_job/<int:job_id>', views.open_update_job, name="open_update_job"),
     path('update_job/<int:job_id>', views.update_job, name="update_job"),
     path('delete_job/<int:job_id>', views.delete_job, name="delete_job"),
+    path('sync_arbeitnow', views.sync_arbeitnow, name="sync_arbeitnow"),
 
     #user urls
     path('job_seeker_home/<str:username>', views.job_seeker_home, name="job_seeker_home"),
+    path('arbeitnow_jobs/<str:username>/', views.arbeitnow_jobs, name="arbeitnow_jobs"),
+    path('import_arbeitnow_job/<str:username>/', views.import_arbeitnow_job, name="import_arbeitnow_job"),
     path('job_details/<int:job_id>/<str:username>/', views.job_details, name="job_details"),
     path('save_job/<int:job_id>/<str:username>/', views.save_job, name="save_job"),
     path('saved_jobs/<str:username>/', views.saved_jobs, name='saved_jobs'),

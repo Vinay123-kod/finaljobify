@@ -34,6 +34,8 @@ class JobNotification(models.Model):
     job_status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='Active')
     company_logo = models.URLField(max_length=500, blank=True, default='https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=400&q=80')
     posted_by = models.ForeignKey(Customer, on_delete=models.SET_NULL, null=True, blank=True, related_name='posted_jobs')
+    source = models.CharField(max_length=50, default='Local')
+    external_id = models.CharField(max_length=255, null=True, blank=True, unique=True)
 # Model alias
 Job = JobNotification
 
@@ -53,7 +55,7 @@ class SavedJob(models.Model):
     saved_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):
-        return f"{self.user.username} saved {self.job.job_title}"
+        return f"{self.customer.username} saved {self.job.job_title}"
 
 class AppliedJob(models.Model):
     customer = models.ForeignKey(
@@ -70,4 +72,4 @@ class AppliedJob(models.Model):
     applied_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):
-        return f"{self.user.username} applied for {self.job.job_title}"
+        return f"{self.customer.username} applied for {self.job.job_title}"
