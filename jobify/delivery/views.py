@@ -50,7 +50,7 @@ def signin(request):
                 else:
                     # return HttpResponse("Job Seeker LOgin SUCCESSFUL")
                     job = JobNotification.objects.all()
-                    return render(request, 'delivery/jobseeker_home.html',{"job": job, "username": username})
+                    return render(request, 'delivery/Jobseeker_home.html',{"job": job, "username": username})
 
             except Customer.DoesNotExist:
                 return HttpResponse("Please signup before signin")
@@ -150,7 +150,7 @@ def delete_job(request, job_id):
 
 def job_seeker_home(request, username):
     job = JobNotification.objects.all()
-    return render(request, 'delivery/jobseeker_home.html', {"job": job, "username": username})
+    return render(request, 'delivery/Jobseeker_home.html', {"job": job, "username": username})
 
 def job_details(request, job_id, username):
     job = get_object_or_404(JobNotification, id=job_id)
