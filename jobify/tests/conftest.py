@@ -7,6 +7,7 @@ database (never the development ``db.sqlite3`` file).
 import json
 from unittest.mock import MagicMock
 
+# pyrefly: ignore[missing-import]
 import pytest
 
 from delivery.models import AppliedJob, Customer, JobNotification, SavedJob
